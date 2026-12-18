@@ -7,10 +7,12 @@ on:
 
 jobs:
   android:
+    name: Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
           submodules: recursive
 
@@ -26,12 +28,23 @@ jobs:
       - name: Install Android packages
         run: |
           sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+          yes | sdkmanager --licenses || true
+
+      - name: Install PowerShell (required by Usque Android Rust build script)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget apt-transport-https software-properties-common
+          wget -q https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+          sudo dpkg -i packages-microsoft-prod.deb
+          rm -f packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo apt-get install -y powershell
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: '3.41.2'
+          cache: true
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -45,21 +58,46 @@ jobs:
         working-directory: apps/usque_gui
         run: flutter pub get
 
+      - name: Create temporary release keystore
+        run: |
+          KEYSTORE="$RUNNER_TEMP/xdtools-release.jks"
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore "$KEYSTORE" \
+            -alias xdtools \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass xdtools-pass \
+            -keypass xdtools-pass \
+            -dname "CN=XD-TOOLS WARP HOTSPOT,O=XD-TOOLS,C=ID"
+          echo "USQUE_ANDROID_KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "USQUE_ANDROID_STORE_PASSWORD=xdtools-pass" >> "$GITHUB_ENV"
+          echo "USQUE_ANDROID_KEY_ALIAS=xdtools" >> "$GITHUB_ENV"
+          echo "USQUE_ANDROID_KEY_PASSWORD=xdtools-pass" >> "$GITHUB_ENV"
+
       - name: Build APK
         working-directory: apps/usque_gui
         env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        run: flutter build apk --release
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+        run: |
+          flutter --version
+          flutter build apk --release
 
       - name: Package outputs
         run: |
           mkdir -p dist
-          cp apps/usque_gui/build/app/outputs/flutter-apk/app-release.apk dist/build.apk
-          cd ..
-          zip -r work/dist/source.zip work -x "*/build/*" "*/.dart_tool/*" "*/.git/*" "*/target/*"
+          APK="apps/usque_gui/build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$APK"
+          cp "$APK" dist/build.apk
+          zip -r dist/source.zip . -x "*/build/*" "*/.dart_tool/*" "*/.git/*" "*/target/*" "*/.gradle/*"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: xdtools-warp-hotspot
-          path: dist/*
+          path: |
+            dist/build.apk
+            dist/source.zip
+          if-no-files-found: error

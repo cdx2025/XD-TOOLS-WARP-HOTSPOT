@@ -304,6 +304,53 @@ abstract interface class ControlOperationClient {
   Future<void> endControlOperation(String ownerToken);
 }
 
+class HotspotStatus {
+  const HotspotStatus({
+    this.mode = 'root',
+    this.running = false,
+    this.rootAvailable = false,
+    this.vpnInterface,
+    this.upstreamInterface,
+    this.hotspotInterfaces = const [],
+    this.connectedClients = 0,
+    this.trafficViaVpn = false,
+    this.warning,
+    this.error,
+    this.lastAction,
+  });
+  factory HotspotStatus.fromMap(Map<Object?, Object?> map) => HotspotStatus(
+        mode: (map['mode'] as String?) ?? 'root',
+        running: map['running'] == true,
+        rootAvailable: map['root_available'] == true,
+        vpnInterface: map['vpn_interface'] as String?,
+        upstreamInterface: map['upstream_interface'] as String?,
+        hotspotInterfaces: (map['hotspot_interfaces'] as List?)?.whereType<String>().toList() ?? const [],
+        connectedClients: (map['connected_clients'] as num?)?.toInt() ?? 0,
+        trafficViaVpn: map['traffic_via_vpn'] == true,
+        warning: map['warning'] as String?,
+        error: map['error'] as String?,
+        lastAction: map['last_action'] as String?,
+      );
+  final String mode;
+  final bool running;
+  final bool rootAvailable;
+  final String? vpnInterface;
+  final String? upstreamInterface;
+  final List<String> hotspotInterfaces;
+  final int connectedClients;
+  final bool trafficViaVpn;
+  final String? warning;
+  final String? error;
+  final String? lastAction;
+}
+
+abstract interface class HotspotClient {
+  Future<HotspotStatus> hotspotStatus();
+  Future<HotspotStatus> hotspotStart(String mode);
+  Future<HotspotStatus> hotspotStop();
+  Future<void> hotspotOpenSettings();
+}
+
 abstract interface class EngineClient {
   Future<NetworkSettingsState> saveNetworkSettings(
     String operationId,
@@ -581,7 +628,8 @@ class MethodChannelEngineClient
         IdentityConfigurationClient,
         OnboardingPermissionsClient,
         ControlOperationClient,
-        AdsRulesClient {
+        AdsRulesClient,
+        HotspotClient {
   bool _continuousConnection = false;
 
   @override
@@ -755,6 +803,29 @@ class MethodChannelEngineClient
   }
 
   @override
+  @override
+  Future<HotspotStatus> hotspotStatus() async {
+    final value = await _invoke<Map<Object?, Object?>>('hotspotStatus');
+    return HotspotStatus.fromMap(value ?? const {});
+  }
+
+  @override
+  Future<HotspotStatus> hotspotStart(String mode) async {
+    final value = await _invoke<Map<Object?, Object?>>('hotspotStart', {'mode': mode});
+    return HotspotStatus.fromMap(value ?? const {});
+  }
+
+  @override
+  Future<HotspotStatus> hotspotStop() async {
+    final value = await _invoke<Map<Object?, Object?>>('hotspotStop');
+    return HotspotStatus.fromMap(value ?? const {});
+  }
+
+  @override
+  Future<void> hotspotOpenSettings() async {
+    await _invoke<void>('hotspotOpenSettings');
+  }
+
   Future<Map<String, Object?>> endpointSubscriptionCommand(
     Map<String, Object?> request,
   ) async {

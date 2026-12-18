@@ -16,6 +16,8 @@ import '../widgets/local_proxy_outputs.dart';
 import '../widgets/save_changes_bar.dart';
 import '../widgets/tv_text_input.dart';
 import 'chain_proxy_screen.dart';
+import '../widgets/hotspot_card.dart';
+import '../services/engine_client.dart';
 
 ({String key, bool username})? proxyAuthError(
   String username,
@@ -63,6 +65,8 @@ class _ProxyScreenState extends State<ProxyScreen> {
   bool _validationAttempted = false;
   String? _saveError;
   String? _validationError;
+  HotspotStatus _hotspot = const HotspotStatus();
+  bool _hotspotBusy = false;
 
   List<Object> get _values => [
     for (final field in _fields) field.text.trim(),
@@ -75,6 +79,71 @@ class _ProxyScreenState extends State<ProxyScreen> {
   void initState() {
     super.initState();
     _load(widget.controller.activeProfile.proxy);
+    _refreshHotspot();
+  }
+
+  Future<void> _refreshHotspot() async {
+    final engine = widget.controller.engine;
+    if (engine is! HotspotClient) return;
+    try {
+      final st = await (engine as HotspotClient).hotspotStatus();
+      if (!mounted) return;
+      setState(() => _hotspot = st);
+    } catch (_) {}
+  }
+
+  Future<void> _setHotspotMode(String mode) async {
+    setState(() => _hotspot = HotspotStatus(
+      mode: mode,
+      running: _hotspot.running,
+      rootAvailable: _hotspot.rootAvailable,
+      vpnInterface: _hotspot.vpnInterface,
+      upstreamInterface: _hotspot.upstreamInterface,
+      hotspotInterfaces: _hotspot.hotspotInterfaces,
+      connectedClients: _hotspot.connectedClients,
+      trafficViaVpn: _hotspot.trafficViaVpn,
+      warning: mode == 'non_root' ? widget.controller.strings.get('hotspot_non_root_warning') : _hotspot.warning,
+      error: _hotspot.error,
+      lastAction: _hotspot.lastAction,
+    ));
+  }
+
+  Future<void> _startHotspot() async {
+    final engine = widget.controller.engine;
+    if (engine is! HotspotClient) return;
+    setState(() => _hotspotBusy = true);
+    try {
+      final st = await (engine as HotspotClient).hotspotStart(_hotspot.mode);
+      if (!mounted) return;
+      setState(() => _hotspot = st);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _hotspot = HotspotStatus(mode: _hotspot.mode, running: _hotspot.running, rootAvailable: _hotspot.rootAvailable, error: '$e', warning: _hotspot.warning));
+    } finally {
+      if (mounted) setState(() => _hotspotBusy = false);
+    }
+  }
+
+  Future<void> _stopHotspot() async {
+    final engine = widget.controller.engine;
+    if (engine is! HotspotClient) return;
+    setState(() => _hotspotBusy = true);
+    try {
+      final st = await (engine as HotspotClient).hotspotStop();
+      if (!mounted) return;
+      setState(() => _hotspot = st);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _hotspot = HotspotStatus(mode: _hotspot.mode, running: _hotspot.running, rootAvailable: _hotspot.rootAvailable, error: '$e', warning: _hotspot.warning));
+    } finally {
+      if (mounted) setState(() => _hotspotBusy = false);
+    }
+  }
+
+  Future<void> _openHotspotSettings() async {
+    final engine = widget.controller.engine;
+    if (engine is! HotspotClient) return;
+    await (engine as HotspotClient).hotspotOpenSettings();
   }
 
   @override
@@ -323,6 +392,16 @@ class _ProxyScreenState extends State<ProxyScreen> {
                                 ),
                           ),
                         ],
+                      ),
+                      HotspotCard(
+                        stringsGet: strings.get,
+                        status: _hotspot,
+                        busy: _hotspotBusy,
+                        onModeChanged: _setHotspotMode,
+                        onStart: _startHotspot,
+                        onStop: _stopHotspot,
+                        onRefresh: _refreshHotspot,
+                        onOpenSettings: _openHotspotSettings,
                       ),
                       LocalProxyOutputs(
                         controller: widget.controller,

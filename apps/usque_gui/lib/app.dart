@@ -147,7 +147,7 @@ class _UsqueBootstrapState extends State<UsqueBootstrap>
               ? null
               : AppStrings(view.locale).locale;
           return MaterialApp(
-            title: 'Usque',
+            title: 'XD-TOOLS WARP HOTSPOT',
             debugShowCheckedModeBanner: false,
             theme: UsqueTheme.light(),
             darkTheme: UsqueTheme.dark(),

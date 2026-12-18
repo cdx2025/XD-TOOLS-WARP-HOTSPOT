@@ -163,6 +163,11 @@ internal class AndroidEngineMethodHandler(
 
         fun savePerAppProxy(settings: PerAppProxySettings): Map<String, Any?>
 
+        fun hotspotStatus(): Map<String, Any?> = emptyMap()
+        fun hotspotStart(mode: String): Map<String, Any?> = emptyMap()
+        fun hotspotStop(): Map<String, Any?> = emptyMap()
+        fun openHotspotSettings() {}
+
         fun getUpdateCacheDirectory(): String = ""
 
         fun verifyUpdatePackage(arguments: Map<String, Any?>) {}
@@ -771,6 +776,23 @@ internal class AndroidEngineMethodHandler(
                 setPerAppProxy(call, result)
             }
 
+            "hotspotStatus" -> {
+                hotspotStatus(result)
+            }
+
+            "hotspotStart" -> {
+                hotspotStart(call, result)
+            }
+
+            "hotspotStop" -> {
+                hotspotStop(result)
+            }
+
+            "hotspotOpenSettings" -> {
+                activityCommands.openHotspotSettings()
+                result.success(null)
+            }
+
             "openAlwaysOnVpnSettings" -> {
                 activityCommands.openAlwaysOnVpnSettings()
                 result.success(null)
@@ -861,6 +883,40 @@ internal class AndroidEngineMethodHandler(
         }
     }
 
+
+    private fun hotspotStatus(result: MethodChannel.Result) {
+        identityExecutor.execute {
+            try {
+                val state = activityCommands.hotspotStatus()
+                mainScheduler.post { result.success(state) }
+            } catch (e: Exception) {
+                mainScheduler.post { result.error("HOTSPOT_STATUS_FAILED", e.message ?: "Hotspot status failed", null) }
+            }
+        }
+    }
+
+    private fun hotspotStart(call: MethodCall, result: MethodChannel.Result) {
+        val mode = call.argument<String>("mode") ?: "root"
+        identityExecutor.execute {
+            try {
+                val state = activityCommands.hotspotStart(mode)
+                mainScheduler.post { result.success(state) }
+            } catch (e: Exception) {
+                mainScheduler.post { result.error("HOTSPOT_START_FAILED", e.message ?: "Hotspot start failed", null) }
+            }
+        }
+    }
+
+    private fun hotspotStop(result: MethodChannel.Result) {
+        identityExecutor.execute {
+            try {
+                val state = activityCommands.hotspotStop()
+                mainScheduler.post { result.success(state) }
+            } catch (e: Exception) {
+                mainScheduler.post { result.error("HOTSPOT_STOP_FAILED", e.message ?: "Hotspot stop failed", null) }
+            }
+        }
+    }
     fun observeSnapshot(snapshot: Map<String, Any?>) {
         diagnosticsCoordinator.observeSnapshot(snapshot)
     }

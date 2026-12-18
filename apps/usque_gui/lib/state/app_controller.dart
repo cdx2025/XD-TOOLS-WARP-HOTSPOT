@@ -37,6 +37,7 @@ enum ProfilesDestination { root, accounts, subscriptions }
 enum ProfilesTab { scenes, subscriptions }
 
 class AppController extends ChangeNotifier {
+  EngineClient get engine => _engine;
   final settingsNavigationRequests = ValueNotifier<int>(0);
 
   void requestSettingsNavigation() {

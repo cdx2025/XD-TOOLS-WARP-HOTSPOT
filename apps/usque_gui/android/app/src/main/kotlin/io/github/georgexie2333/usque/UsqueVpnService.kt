@@ -1557,6 +1557,14 @@ class UsqueVpnService : VpnService() {
                     )
                     return
                 }
+            io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(
+                HotspotBridge.VpnSnapshot(
+                    active = true,
+                    tunnelInterfaceHint = null,
+                    dnsIpv4 = InetAddress.getByName(SPLIT_DNS_IPV4).hostAddress,
+                    dnsIpv6 = InetAddress.getByName(SPLIT_DNS_IPV6).hostAddress,
+                ),
+            )
             val routePlan =
                 try {
                     planRoutes(profile)
@@ -2039,6 +2047,8 @@ class UsqueVpnService : VpnService() {
         request: Message? = null,
         terminalFailure: ConnectionFailure? = null,
     ) {
+        io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(HotspotBridge.VpnSnapshot(active = false))
+        runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
         sessionNetworkRecovery.cancel()
         accountHandoff.disconnect()
         diagnosticProbes.cancel()

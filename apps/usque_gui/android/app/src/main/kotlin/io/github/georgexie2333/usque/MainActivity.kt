@@ -53,6 +53,11 @@ class MainActivity : FlutterFragmentActivity() {
     private val identityExecutor = Executors.newSingleThreadExecutor()
     private val tvInput by lazy { TvInputHost(this) }
     private val recentsVisibility by lazy { recentsVisibilityController(this) }
+    private val hotspotManager by lazy { io.github.georgexie2333.usque.hotspot.RootHotspotManager(this) }
+    private fun cleanupHotspotBestEffort() {
+        runCatching { hotspotManager.stop { } }
+        runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
+    }
     private val protonVerificationWindow by lazy { ProtonVerificationWindow(this) }
 
     // Doctor cannot queue behind registration or account I/O. Only one active
@@ -319,6 +324,34 @@ class MainActivity : FlutterFragmentActivity() {
             }
 
             override fun listInstalledApps(): List<Map<String, Any?>> = InstalledAppCatalog.list(this@MainActivity)
+
+        override fun hotspotStatus(): Map<String, Any?> {
+            val latch = java.util.concurrent.CountDownLatch(1)
+            var out: Map<String, Any?> = emptyMap()
+            hotspotManager.status { out = it.toMap(); latch.countDown() }
+            latch.await(8, java.util.concurrent.TimeUnit.SECONDS)
+            return out
+        }
+
+        override fun hotspotStart(mode: String): Map<String, Any?> {
+            val latch = java.util.concurrent.CountDownLatch(1)
+            var out: Map<String, Any?> = emptyMap()
+            hotspotManager.start(io.github.georgexie2333.usque.hotspot.HotspotMode.parse(mode)) { out = it.toMap(); latch.countDown() }
+            latch.await(20, java.util.concurrent.TimeUnit.SECONDS)
+            return out
+        }
+
+        override fun hotspotStop(): Map<String, Any?> {
+            val latch = java.util.concurrent.CountDownLatch(1)
+            var out: Map<String, Any?> = emptyMap()
+            hotspotManager.stop { out = it.toMap(); latch.countDown() }
+            latch.await(12, java.util.concurrent.TimeUnit.SECONDS)
+            return out
+        }
+
+        override fun openHotspotSettings() {
+            hotspotManager.openHotspotSettings()
+        }
 
             override fun getAppIcon(packageName: String): ByteArray? =
                 InstalledAppCatalog.iconPng(this@MainActivity, packageName)
@@ -625,6 +658,9 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            cleanupHotspotBestEffort()
+        }
         tvInput.dispose()
         protonVerificationWindow.hostStopped()
         pendingChainFileResult?.success(null)

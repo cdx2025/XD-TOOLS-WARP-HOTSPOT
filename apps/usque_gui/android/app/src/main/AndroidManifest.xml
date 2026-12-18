@@ -11,6 +11,13 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- VPN Hotspot / tethering integration (root mode manages routing; non-root is best-effort). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" tools:targetApi="33" />
+
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -19,7 +26,7 @@
         android:required="false" />
 
     <application
-        android:label="Usque"
+        android:label="XD-TOOLS WARP HOTSPOT"
         android:name=".UsqueApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

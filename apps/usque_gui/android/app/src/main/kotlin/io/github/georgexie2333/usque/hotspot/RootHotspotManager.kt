@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal class RootHotspotManager(private val context: Context) {
     companion object {
         fun cleanupStaleRulesBestEffort() {
-            _ = runCatching {
+            val _ = runCatching {
                 RootShell.runScript("""
 set +e
 iptables -D FORWARD -j XD_USQUE_FWD 2>/dev/null

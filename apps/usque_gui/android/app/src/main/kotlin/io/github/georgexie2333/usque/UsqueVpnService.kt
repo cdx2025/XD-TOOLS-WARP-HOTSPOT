@@ -2048,7 +2048,7 @@ class UsqueVpnService : VpnService() {
         terminalFailure: ConnectionFailure? = null,
     ) {
         io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(io.github.georgexie2333.usque.hotspot.HotspotBridge.VpnSnapshot(active = false))
-        _ = runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
+        val _ = runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
         sessionNetworkRecovery.cancel()
         accountHandoff.disconnect()
         diagnosticProbes.cancel()

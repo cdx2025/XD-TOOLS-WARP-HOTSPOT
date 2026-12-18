@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal class RootHotspotManager(private val context: Context) {
     companion object {
         fun cleanupStaleRulesBestEffort() {
-            runCatching {
+            _ = runCatching {
                 RootShell.runScript("""
 set +e
 iptables -D FORWARD -j XD_USQUE_FWD 2>/dev/null
@@ -101,10 +101,6 @@ ip6tables -t nat -X XD_USQUE_NAT6 2>/dev/null
                 state.set(next); callback(next); return@execute
             }
             val vpnIf = vpnIfNow
-            if (vpnIf == null) {
-                val next = base.copy(running = false, warning = warningFor(mode, true), error = "Could not detect Usque VPN interface (tun). Ensure WARP is connected.")
-                state.set(next); callback(next); return@execute
-            }
             val downstreams = detectHotspotInterfaces().filter { it != vpnIf }
             if (downstreams.isEmpty()) {
                 val next = base.copy(running = false, vpnInterface = vpnIf, upstreamInterface = detectUpstreamInterface(), warning = warningFor(mode, true), error = "No active hotspot/tether interface found. Turn on Wi-Fi Hotspot first, then press Start.")

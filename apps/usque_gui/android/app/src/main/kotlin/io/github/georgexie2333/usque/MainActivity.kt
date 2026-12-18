@@ -55,8 +55,8 @@ class MainActivity : FlutterFragmentActivity() {
     private val recentsVisibility by lazy { recentsVisibilityController(this) }
     private val hotspotManager by lazy { io.github.georgexie2333.usque.hotspot.RootHotspotManager(this) }
     private fun cleanupHotspotBestEffort() {
-        runCatching { hotspotManager.stop { } }
-        runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
+        _ = runCatching { hotspotManager.stop { } }
+        _ = runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
     }
     private val protonVerificationWindow by lazy { ProtonVerificationWindow(this) }
 

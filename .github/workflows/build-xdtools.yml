@@ -41,11 +41,19 @@ jobs:
           sudo snap install powershell --classic
           pwsh -Version
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Install Flutter (pinned to repo lockfiles)
+        run: |
+          set -euo pipefail
+          FLUTTER_VERSION="3.44.7"
+          FLUTTER_COMMIT="84fc5cbb223bc12f83d65b647ff8a56caf779ffd"
+          mkdir -p "$RUNNER_TEMP/flutter"
+          git -C "$RUNNER_TEMP/flutter" init
+          git -C "$RUNNER_TEMP/flutter" remote add origin https://github.com/flutter/flutter.git
+          git -C "$RUNNER_TEMP/flutter" fetch --depth 1 origin "refs/tags/$FLUTTER_VERSION:refs/tags/$FLUTTER_VERSION"
+          git -C "$RUNNER_TEMP/flutter" checkout --detach "refs/tags/$FLUTTER_VERSION"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -84,10 +92,6 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
         run: |
           flutter --version
-          # CI-only workaround: Flutter/Gradle dependency resolution on runner can produce
-          # metadata variants not present in upstream verification-metadata.xml.
-          # Keep source unchanged; disable verification only for this cloud build.
-          printf '\norg.gradle.dependency.verification=off\n' >> android/gradle.properties
           flutter build apk --release
 
       - name: Package outputs

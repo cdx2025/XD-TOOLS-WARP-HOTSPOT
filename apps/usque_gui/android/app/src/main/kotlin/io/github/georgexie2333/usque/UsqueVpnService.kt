@@ -1558,7 +1558,7 @@ class UsqueVpnService : VpnService() {
                     return
                 }
             io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(
-                HotspotBridge.VpnSnapshot(
+                io.github.georgexie2333.usque.hotspot.HotspotBridge.VpnSnapshot(
                     active = true,
                     tunnelInterfaceHint = null,
                     dnsIpv4 = InetAddress.getByName(SPLIT_DNS_IPV4).hostAddress,
@@ -2047,7 +2047,7 @@ class UsqueVpnService : VpnService() {
         request: Message? = null,
         terminalFailure: ConnectionFailure? = null,
     ) {
-        io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(HotspotBridge.VpnSnapshot(active = false))
+        io.github.georgexie2333.usque.hotspot.HotspotBridge.publishVpn(io.github.georgexie2333.usque.hotspot.HotspotBridge.VpnSnapshot(active = false))
         runCatching { io.github.georgexie2333.usque.hotspot.RootHotspotManager.cleanupStaleRulesBestEffort() }
         sessionNetworkRecovery.cancel()
         accountHandoff.disconnect()

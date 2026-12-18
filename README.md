@@ -5,6 +5,36 @@
   </picture>
 </p>
 
+# XD-TOOLS WARP HOTSPOT
+
+**XD-TOOLS WARP HOTSPOT** is an integrated Android-focused build based on the official Usque source (Flutter + Rust WARP/MASQUE engine) with added VPN Hotspot sharing controls. It keeps Usque's original WARP engine/UI/features and adds a hotspot-sharing module for routing tethered traffic through the active Usque WARP VPN.
+
+> Important: **ROOT mode is the main/reliable method** for sharing WARP VPN to hotspot clients. **NON-ROOT mode is best-effort only** and is not guaranteed to route system tether traffic through VPN or prevent DNS/IP leaks on all Android devices/ROMs.
+
+## XD-TOOLS integration status
+
+- **Base app/engine:** Usque (Rust MASQUE engine + JNI + Flutter UI) — preserved.
+- **VPN service:** Usque `VpnService` remains the only VPN service (Android allows one active VPN per user/profile).
+- **Hotspot integration:** Android hotspot control module (`RootHotspotManager`) + Flutter MethodChannel/UI panel.
+- **Modes:**
+  - **ROOT (recommended):** applies iptables forwarding/NAT/DNS rules for detected hotspot downstream interfaces to the active Usque `tun` interface; cleans rules on stop/disconnect (best-effort).
+  - **NON-ROOT (best-effort):** shows limitations/warnings only; does not claim full VPN tether protection.
+- **Build workflow:** `.github/workflows/build-xdtools.yml` (GitHub Actions) builds APK and packages `build.apk` + `source.zip` artifacts.
+- **Project docs:** see `BUILD_GUIDE.md`, `INTEGRATION_REPORT.md`, `TEST_REPORT.md`, and `KNOWN_LIMITATIONS.md`.
+
+### Quick build (GitHub Actions)
+1. Push this repo to GitHub.
+2. Open **Actions** -> **Build XD-TOOLS WARP HOTSPOT**.
+3. Run workflow on `main`.
+4. Download artifact `xdtools-warp-hotspot` containing `build.apk` and `source.zip`.
+
+### Local build (requires full toolchain)
+See `BUILD_GUIDE.md` for prerequisites (Flutter, Android SDK/NDK 29.0.14206865, Rust Android targets, cargo-ndk, JDK 17, PowerShell for Usque Android Rust build script).
+
+---
+
+## Usque (upstream base README)
+
 <p align="center">
   English
   ·

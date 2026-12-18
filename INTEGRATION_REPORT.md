@@ -75,8 +75,10 @@ Android allows one active VPN per user/profile. Usque's `UsqueVpnService` remain
 - Added: hotspot Kotlin module, `hotspot_card.dart`, workflow, docs.
 
 ## Build
-- Local build not completed in this environment (missing Flutter/complete Android SDK/adb).
-- GitHub Actions workflow added: `.github/workflows/build-xdtools.yml` to produce `build.apk` artifact.
+- Local build was not possible in the authoring environment (missing Flutter/complete Android SDK/adb), so the build was executed on GitHub Actions.
+- `.github/workflows/build-xdtools.yml` ran successfully on `ubuntu-latest`, compiled the Rust JNI engine and Flutter release APK, and uploaded `build.apk` and `source.zip`.
+- The downloaded APK passed ZIP integrity checks, contains the Usque native engine libraries, and is signed with the Android v2 signature scheme using the workflow's temporary CI key.
+- Runtime hotspot behavior remains unverified on real devices; see `TEST_REPORT.md` and `KNOWN_LIMITATIONS.md`.
 
 ## Security/stability notes
 - No second VPN engine/service added.

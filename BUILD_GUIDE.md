@@ -12,7 +12,7 @@ This repository is based on the original Usque app (Flutter + Rust WARP/MASQUE e
 ## Prerequisites (local build)
 - Linux/macOS/Windows (PowerShell for Usque Rust Android build script)
 - JDK 17+
-- Flutter SDK (stable, tested target 3.41.x)
+- Flutter SDK 3.44.7 (commit `84fc5cbb223bc12f83d65b647ff8a56caf779ffd`, pinned by the CI workflow to match Gradle lock metadata)
 - Android SDK:
   - platform-tools
   - build-tools 36.0.0

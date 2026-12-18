@@ -18,7 +18,7 @@
 - If WARP disconnects, hotspot sharing is stopped/cleaned best-effort to reduce leak risk.
 - DNS forcing for hotspot clients is implemented in ROOT mode via DNAT to Usque tunnel DNS; effectiveness depends on device firewall/NAT behavior.
 
-## Build/test environment limitations in this session
-- This implementation was completed in a source-only environment without a full Android Flutter build toolchain/device farm.
-- APK build and on-device tests must be run via GitHub Actions or a local machine with the required Android/Flutter/Rust toolchain.
-- No fake test results are included.
+## Build/test environment limitations
+- The local authoring environment lacked a full Flutter/Android/adb/device toolchain, so the release APK was built and packaged on GitHub Actions instead.
+- CI verifies compilation, packaging, signing, and artifact integrity. It does **not** verify real-device hotspot routing or leak prevention.
+- On-device WARP/hotspot tests remain required; no fake test results are included.

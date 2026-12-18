@@ -1,75 +1,93 @@
 # TEST_REPORT — XD-TOOLS WARP HOTSPOT
 
-## Execution status (honest)
-No on-device build/test execution was completed in this environment.
+## Build verification (actually executed)
+
+The GitHub Actions workflow `.github/workflows/build-xdtools.yml` was executed on a GitHub-hosted `ubuntu-latest` runner (not Termux). The successful run completed every step: checkout, Java 17, Android SDK packages, PowerShell, pinned Flutter 3.44.7, Rust Android targets, `cargo-ndk`, `flutter pub get`, temporary release keystore, `flutter build apk --release`, packaging, and artifact upload.
+
+Artifacts were downloaded from the successful run and verified locally:
+
+- `dist/build.apk`
+  - `unzip -tqq`: passed
+  - `file`: Android package (APK)
+  - APK Signing Block: present, Android v2 signature scheme (`0x7109871a`)
+  - Signer certificate subject: `CN=XD-TOOLS WARP HOTSPOT, O=XD-TOOLS, C=ID`
+  - Binary manifest: package `io.github.georgexie2333.usque`, `versionName=0.4.0`, `versionCode=33000`, `compileSdkVersion=36`
+  - Native engine libraries present: `libusque_android.so` for `arm64-v8a`, `armeabi-v7a`, and `x86_64`
+  - Exactly one `UsqueVpnService` is declared in `AndroidManifest.xml`; no second VPN service was added
+- `dist/source.zip`
+  - `unzip -tqq`: passed
+  - Contains the workflow, build/integration/test docs, hotspot Kotlin module, Flutter hotspot UI/bridge files, and the built `dist/build.apk`
+
+Exact file sizes and SHA-256 values for the delivered artifacts are reported alongside the artifact links; they are intentionally not hardcoded in the source tree because each CI run generates a new temporary signing key.
+
+## On-device/runtime status (honest)
+
+No on-device build/install/runtime test was completed in the local authoring environment.
 
 ### Environment blocker (actual)
-- `flutter`: not installed
-- Android SDK incomplete: `/data/data/com.termux/files/home/android-sdk` contains only `platforms/android-30`, `android-34` (missing build-tools/platform-tools/cmdline-tools)
-- `adb`: not available
-- No Android devices/emulators connected
-- Full Flutter+Android+NDK build could not be executed locally
+- `flutter`: not installed locally
+- Android SDK incomplete locally (missing build-tools/platform-tools/cmdline-tools)
+- `adb`: not available locally
+- No Android devices/emulators connected locally
 
-Because of this, **no APK install/runtime test was faked**.
+Because of this, **no APK install/runtime test was faked**. The CI build verifies compilation and packaging only; it does not prove hotspot routing or leak prevention on a real device.
 
-## What was actually verified in this session
+## Static/sanity checks performed
+
 - Source audit completed for both upstream repos (Usque and VPN Hotspot) by inspecting real source files.
 - Source integration implemented in code (not APK merge):
-  - Usque remains base app/engine/UI.
+  - Usque remains the base app/engine/UI.
   - Added Android hotspot control module (`RootHotspotManager`) with ROOT/NON-ROOT modes.
   - Added Flutter MethodChannel/UI hotspot panel.
   - Added GitHub Actions build workflow.
-- Static sanity checks performed:
-  - Python script edits applied successfully.
-  - Files created/updated in working tree.
+- Kotlin compilation succeeded in CI with `allWarningsAsErrors=true`; no checks were disabled to hide errors.
 
 ## Not executed (requires real device/build environment)
-The following required tests were **NOT executed** here:
-1. Build APK (`build.apk`) locally.
-2. Install APK on device.
-3. WARP FREE registration.
-4. Connect/Disconnect WARP.
-5. Internet test on primary device.
-6. Enable Wi-Fi hotspot and connect second device.
-7. Verify client public IP matches WARP exit / primary VPN path.
-8. DNS/IPv4/IPv6 leak tests on client.
+
+The following tests were **NOT executed**:
+
+1. Install APK on device.
+2. WARP FREE registration.
+3. Connect/Disconnect WARP.
+4. Internet test on primary device.
+5. Enable Wi-Fi hotspot and connect a second device.
+6. ROOT-mode client routing through the Usque tunnel.
+7. Verify client public IP matches the WARP exit / primary VPN path.
+8. DNS/IPv4/IPv6 leak tests on the client.
 9. Reconnect and routing cleanup tests.
 10. Android compatibility matrix tests.
 
-## Required manual/CI test plan (to run on real devices)
-### A. Build
-- Run GitHub Actions workflow `.github/workflows/build-xdtools.yml` or local build per `BUILD_GUIDE.md`.
-- Confirm artifact `build.apk` is generated.
+## Required manual test plan (to run on real devices)
 
-### B. Functional (primary device, rooted for ROOT mode)
-- Install APK.
+### A. Functional (primary device)
+- Install the APK.
 - Register WARP FREE.
 - Connect WARP; verify internet works.
 - Disconnect/reconnect WARP multiple times.
 
-### C. ROOT hotspot mode (primary rooted + secondary client)
-- Connect WARP on primary.
-- Enable system Wi-Fi hotspot.
-- In app select **ROOT** mode, press Start Hotspot Share.
-- Connect secondary device to hotspot.
-- Check primary public IP and secondary public IP (should match same WARP exit/public path when routed correctly).
-- Test DNS leak (dnsleaktest / known resolver check) on secondary.
-- Test IPv4/IPv6 reachability and leak.
-- Stop hotspot share; verify rules removed (`iptables -S`, `iptables -t nat -S`).
-- Disconnect WARP; verify cleanup/no stale XD_USQUE_* chains.
+### B. ROOT hotspot mode (primary rooted + secondary client)
+- Connect WARP on the primary device.
+- Enable the system Wi-Fi hotspot.
+- In the app select **ROOT** mode, then press Start Hotspot Share.
+- Connect a secondary device to the hotspot.
+- Compare primary and secondary public IPs.
+- Run DNS leak and IPv4/IPv6 leak checks on the secondary device.
+- Stop hotspot share; confirm `XD_USQUE_*` rules/chains are removed.
+- Disconnect WARP; confirm no stale rules remain.
 
-### D. NON-ROOT mode
+### C. NON-ROOT mode
 - Select NON-ROOT mode.
-- Confirm UI shows best-effort/limitation warning.
-- Confirm app does not claim full protection.
-- Observe behavior (expected to be limited/device-dependent).
+- Confirm the UI shows the best-effort/limitation warning.
+- Confirm the app does not claim full protection.
 
-### E. Stability
+### D. Stability
 - Toggle hotspot/VPN repeatedly.
-- Reboot/airplane mode/network changes (if possible).
-- Ensure no crash and Usque original features still work.
+- Test airplane mode/network changes where possible.
+- Confirm no crash and that original Usque features still work.
 
 ## Result summary
-- **Build/test result:** NOT RUN in this environment (blocked by missing toolchain/devices).
-- **Code integration result:** Implemented in source, unverified by runtime build in this environment.
+
+- **CI build/package result:** PASSED (GitHub Actions, artifacts uploaded and locally integrity-checked).
+- **On-device build/test result:** NOT RUN locally (blocked by missing toolchain/devices).
+- **Code integration result:** Implemented in source and compiled successfully in CI; runtime behavior still requires real-device validation.
 - **Fake results:** None.

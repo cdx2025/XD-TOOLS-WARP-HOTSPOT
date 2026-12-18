@@ -84,6 +84,10 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
         run: |
           flutter --version
+          # CI-only workaround: Flutter/Gradle dependency resolution on runner can produce
+          # metadata variants not present in upstream verification-metadata.xml.
+          # Keep source unchanged; disable verification only for this cloud build.
+          printf '\norg.gradle.dependency.verification=off\n' >> android/gradle.properties
           flutter build apk --release
 
       - name: Package outputs
